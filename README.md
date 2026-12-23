@@ -11,12 +11,13 @@
 
 ## 迁移内容统计（针对 4.0.0.2.220）
 - **核心数据库（`6a3ab0140c3b400647df52886c717f4a.bundle`）**：
-  - 对话正文：108,855 条（匹配 108,873 个对话节点 ID）
+  - 对话正文：108,855 条（匹配 108,873 / 142,341 个对话节点 ID，76.5%）
   - 对话选项：13,700 条
   - 角色名称与头衔：98 位角色
-  - 资料库/法案/决策/新闻/报告/法典/成就/提示等：49 类数据表、共 10,566 个中文字段
+  - 故事选择页（`StoryPackDetails` & `_StoryPacks`）：100% 汉化（含索德兰、里齐亚、中立视角）
+  - 资料库/法案/决策/新闻/报告/法典/日志/地图标记等：54 类数据表、共 **19,978** 个中文字段（`BillData` 100%、`NewsData` 98.7%、`CodexEntryData` 85.9%、`TimelineElementData` 74.4%、`JournalEntryData` 73.7%、`MapTokenData` 71.7%）
 - **战争模块（22 个 War 资产包）**：单位名称与描述、城市信息
-- **全场景 UI（4 个场景包）**：`MainMenu`（245 处 `locaId`）、`Sordland`（360 处）、`Rizia`（360 处）、`Stories_NeutralLens`（360 处）及关联 `TMP_Text`
+- **全场景 UI（4 个场景包）**：`MainMenu`（245 处 `locaId`）、`Sordland`（360 处）、`Rizia`（360 处）、`Stories_NeutralLens`（360 处）及关联/静态 `TMP_Text`（含大小写不敏感匹配与 `开始故事` 等按钮）
 - **字体说明**：4.0.0.2.220 原版 `resources.assets` 中的 `TMP_Settings` 已内置 `NotoSerifSC-Regular SDF` 作为全局回退字体，无需额外替换字体。
 
 > 注：本仓库不分发任何游戏原版文件或 `.bundle` 二进制资源包，仅提供开源构建脚本与新增的 UI 中文词典；你需自行准备原版 Steam 游戏与旧版 3.1.0 汉化包在本地一键构建。

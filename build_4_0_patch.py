@@ -6,9 +6,18 @@ CJK = re.compile(r"[\u4e00-\u9fff]")
 FORBIDDEN_KEYS = {
     "Id", "Parent", "NameInDatabase", "Path", "StoryPacks", "IsWIP", "Notes",
     "ColourHexCode", "Color", "Position", "Size", "OutputPins", "ZIndex",
-    "TechnicalName", "Script", "Lua", "Condition", "ConditionsString",
-    "UserScript", "Instruction", "Variable", "LocaId", "locaId",
+    "TechnicalName", "ConditionsString", "UserScript", "GlobalUserScript",
+    "Lua", "Condition", "Instruction", "Variable", "IsEnabledVariable",
+    "IsNewspaperDisabledCondition", "LocaId", "locaId", "ImagePath",
+    "SoundEffect", "FlagImage", "LockedStoryPackImage", "UnlockedStoryPackImage",
+    "Icon", "Prefab", "Shader", "GUID", "Tags", "AppBundle", "RootContainer",
+    "AddressableLabel", "AddressableGroup", "EntityPathPrefix", "AchievementPrefix",
 }
+
+FORBIDDEN_SUFFIXES = (
+    "condition", "instruction", "variable", "script", "imagepath",
+    "path", "id", "guid", "audio", "music", "sfx", "url", "appid", "storeid",
+)
 
 DEFAULT_GAME_AA = os.path.expanduser(
     "~/Library/Application Support/Steam/steamapps/common/Suzerain/SuzerainMac.app/Contents/Resources/Data/StreamingAssets/aa"
@@ -20,18 +29,58 @@ DEFAULT_OLD_PATCH = os.path.expanduser("~/Downloads/StandaloneOSX")
 DEFAULT_OUT = os.path.expanduser("~/Downloads/Suzerain_4.0.0_Mac_CN_Patch")
 DEFAULT_UI_DICT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui_translations_zh_cn.json")
 
+STORY_PACK_DISPLAY_ZH = {
+    "StoryPack_Main": "索德兰",
+    "StoryPack_Rizia": "里齐亚",
+    "StoryPack_Stories_NeutralLens": "中立视角",
+    "StoryPack_Galmland": "加尔姆兰",
+}
+
+STORY_PACK_SHORT_ZH = {
+    "StoryPackDetails_Main": "索德兰",
+    "StoryPackDetails_Rizia": "里齐亚",
+    "StoryPackDetails_Stories_NeutralLens": "中立视角",
+}
+
+NEUTRAL_LENS_ZH = {
+    "StoryPackTitle": "故事 DLC",
+    "CountryName": "中立视角",
+    "CountryNameShort": "中立视角",
+    "LeaderName": "伊利亚斯·莫里斯",
+    "LeaderTitle": "《中立视角》主持人",
+    "LeaderDescription": (
+        "伊利亚斯·莫里斯坐上了《中立视角》的主持席——这是《地缘政治》在中立城市康斯坦丁推出的全新电视节目。"
+        "作为一名职业记者，如今在电视网押宝荧屏以扩大影响力的背景下，他必须直面镜头。\n\n"
+        "作为各国使馆、银行与国家联盟的所在地，康斯坦丁从不缺少试图左右新闻叙事的人。"
+        "面对有限的团队与每周一期的播出档期，莫里斯必须决定自己想成为什么样的记者，以及“中立”究竟价值几何。"
+    ),
+    "QuoteText": "“要想有说服力，我们必须令人信服；\n要想令人信服，我们必须值得信赖；\n要想值得信赖，我们必须忠于真相。”",
+    "QuoteAuthor": "爱德华·R·默罗",
+    "Fields": [
+        {"Title": "电视网", "Value": "地缘政治"},
+        {"Title": "创立时间", "Value": "1853"},
+        {"Title": "所在地", "Value": "基鲁特共和国·康斯坦丁"},
+        {"Title": "节目名称", "Value": "中立视角"},
+        {"Title": "节目形式", "Value": "每周电视播报"},
+    ],
+}
+
 
 def is_safe_text_key(k: str) -> bool:
     if k in FORBIDDEN_KEYS:
         return False
     low = k.lower()
-    for bad in (
-        "script", "condition", "instruction", "lua", "id", "path", "color", "colour",
-        "icon", "image", "sprite", "sound", "audio", "video", "prefab", "shader", "guid", "enum",
+    if low in (
+        "description", "leaderdescription", "title", "hubtitle", "subtitle",
+        "displayname", "text", "menutext", "summary", "quotetext", "quoteauthor",
+        "value", "storypacktitle", "countryname", "countrynameshort",
+        "leadername", "leadertitle", "charactername", "charactertitle",
     ):
-        if bad in low and low not in ("charactername", "displayname", "hubtitle", "title", "subtitle"):
-            if bad == "id" and not low.endswith("id"):
-                continue
+        return True
+    if low.endswith(FORBIDDEN_SUFFIXES):
+        return False
+    for bad in ("color", "colour", "icon", "image", "sprite", "prefab", "shader", "guid", "enum"):
+        if bad in low:
             return False
     return True
 
@@ -82,6 +131,17 @@ def resolve_src_bundle(fn, backup_osx, game_osx):
     return os.path.join(game_osx, fn)
 
 
+def lookup_ui(text: str, ui_dict: dict, lower_map: dict):
+    if not isinstance(text, str) or not text:
+        return None
+    if text in ui_dict and CJK.search(ui_dict[text]):
+        return ui_dict[text]
+    low = text.strip().lower()
+    if low in lower_map and CJK.search(lower_map[low]):
+        return lower_map[low]
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description="Migrate Suzerain 3.1.0 macOS Chinese patch to 4.0.0.2.220")
     parser.add_argument("--old-patch", default=DEFAULT_OLD_PATCH, help="Path to 3.1.0 StandaloneOSX folder")
@@ -97,6 +157,7 @@ def main():
 
     with open(args.ui_dict, encoding="utf-8") as f:
         ui_dict = json.load(f)
+    lower_map = {k.strip().lower(): v for k, v in ui_dict.items() if isinstance(k, str) and isinstance(v, str)}
 
     report = {
         "database_bundle": "6a3ab0140c3b400647df52886c717f4a.bundle",
@@ -104,6 +165,7 @@ def main():
         "dialogue_text_translated": 0,
         "dialogue_menutext_translated": 0,
         "characters_translated": 0,
+        "story_packs_translated": 0,
         "entity_tables_updated": {},
         "war_bundles_updated": 0,
         "scene_bundles_updated": {},
@@ -149,6 +211,7 @@ def main():
 
     ent3_by_name = {}
     map_token_items3 = {}
+    story_pack_items3 = {}
     for k, v in mb_ent3.items():
         if isinstance(v, str) and k.endswith("Json") and CJK.search(v):
             j = json.loads(v)
@@ -157,6 +220,10 @@ def main():
                 for it in items:
                     if isinstance(it, dict) and "Id" in it:
                         map_token_items3[it["Id"]] = it
+            elif k == "StoryPackDataJson":
+                for it in items:
+                    if isinstance(it, dict) and "Id" in it:
+                        story_pack_items3[it["Id"]] = it
             else:
                 ent3_by_name[k] = {it["Id"]: it for it in items if isinstance(it, dict) and "Id" in it}
 
@@ -226,6 +293,38 @@ def main():
             d.m_Script = json.dumps(j4, ensure_ascii=False)
             d.save()
 
+        elif nm == "_StoryPacks":
+            j4 = json.loads(sc)
+            for item in j4.get("items", []):
+                ndb = item.get("NameInDatabase")
+                if ndb in STORY_PACK_DISPLAY_ZH:
+                    item["DisplayName"] = STORY_PACK_DISPLAY_ZH[ndb]
+                    report["story_packs_translated"] += 1
+            d.m_Script = json.dumps(j4, ensure_ascii=False)
+            d.save()
+
+        elif nm == "StoryPackDetails":
+            j4 = json.loads(sc)
+            stats = {"items_matched": 0, "fields_updated": 0}
+            for item in j4.get("items", []):
+                aid = item.get("Id")
+                ndb = item.get("NameInDatabase", "")
+                if aid in story_pack_items3:
+                    stats["items_matched"] += 1
+                    merge_cjk_fields(item, story_pack_items3[aid], stats, nm)
+                props = item.get("StoryPackProperties", {})
+                if ndb in STORY_PACK_SHORT_ZH:
+                    props["CountryNameShort"] = STORY_PACK_SHORT_ZH[ndb]
+                    stats["fields_updated"] += 1
+                if ndb == "StoryPackDetails_Stories_NeutralLens":
+                    stats["items_matched"] += 1
+                    for fk, fv in NEUTRAL_LENS_ZH.items():
+                        props[fk] = fv
+                        stats["fields_updated"] += 1
+            report["entity_tables_updated"][nm] = stats
+            d.m_Script = json.dumps(j4, ensure_ascii=False)
+            d.save()
+
         elif nm == "MapTokenData":
             j4 = json.loads(sc)
             stats = {"items_matched": 0, "fields_updated": 0}
@@ -233,7 +332,14 @@ def main():
                 aid = item.get("Id")
                 if aid in map_token_items3:
                     stats["items_matched"] += 1
-                    merge_cjk_fields(item, map_token_items3[aid], stats, nm)
+                    src_it = map_token_items3[aid]
+                    merge_cjk_fields(item, src_it, stats, nm)
+                    # Map 3.1.0 City/Country/EventTokenProperties -> 4.0 MapTokenProperties
+                    dst_props = item.get("MapTokenProperties")
+                    if isinstance(dst_props, dict):
+                        for sk in ("CityTokenProperties", "CountryTokenProperties", "EventTokenProperties"):
+                            if isinstance(src_it.get(sk), dict):
+                                merge_cjk_fields(dst_props, src_it[sk], stats, f"{nm}.MapTokenProperties")
             if stats["fields_updated"] > 0:
                 report["entity_tables_updated"][nm] = stats
                 d.m_Script = json.dumps(j4, ensure_ascii=False)
@@ -316,36 +422,27 @@ def main():
 
     for s4_fn, sname in scenes4:
         e4 = UnityPy.load(open(resolve_src_bundle(s4_fn, args.backup, game_osx), "rb").read())
-        mb_by_pid = {}
-        for o in e4.objects:
-            if o.type.name == "MonoBehaviour":
-                mb_by_pid[o.path_id] = o
-
         loca_cnt = 0
         linked_tmp_cnt = 0
         static_tmp_cnt = 0
         linked_tmp_pids = {}
 
-        # Pass 1: update locaId components & record linked TMP_Text PathIDs
         for o in e4.objects:
             if o.type.name != "MonoBehaviour":
                 continue
             tr = o.read_typetree()
             if "locaId" in tr:
-                lid = tr.get("locaId", "")
-                if isinstance(lid, str) and lid in ui_dict:
-                    zh = ui_dict[lid]
-                    if CJK.search(zh):
-                        tr["locaId"] = zh
-                        o.save_typetree(tr)
-                        loca_cnt += 1
-                        tmp_ref = tr.get("textMeshProUGUI", {})
-                        if isinstance(tmp_ref, dict) and tmp_ref.get("m_FileID", 0) == 0:
-                            tpid = tmp_ref.get("m_PathID", 0)
-                            if tpid:
-                                linked_tmp_pids[tpid] = zh
+                zh = lookup_ui(tr.get("locaId", ""), ui_dict, lower_map)
+                if zh:
+                    tr["locaId"] = zh
+                    o.save_typetree(tr)
+                    loca_cnt += 1
+                    tmp_ref = tr.get("textMeshProUGUI", {})
+                    if isinstance(tmp_ref, dict) and tmp_ref.get("m_FileID", 0) == 0:
+                        tpid = tmp_ref.get("m_PathID", 0)
+                        if tpid:
+                            linked_tmp_pids[tpid] = zh
 
-        # Pass 2: update linked TMP_Text & static TMP_Text matching ui_dict
         for o in e4.objects:
             if o.type.name != "MonoBehaviour":
                 continue
@@ -358,9 +455,9 @@ def main():
                 continue
             tr = o.read_typetree()
             if "m_text" in tr:
-                mt = tr.get("m_text", "")
-                if isinstance(mt, str) and mt in ui_dict and CJK.search(ui_dict[mt]):
-                    tr["m_text"] = ui_dict[mt]
+                zh = lookup_ui(tr.get("m_text", ""), ui_dict, lower_map)
+                if zh:
+                    tr["m_text"] = zh
                     o.save_typetree(tr)
                     static_tmp_cnt += 1
 
@@ -384,7 +481,7 @@ def main():
     print("\n=== BUILD COMPLETE ===")
     print(f"Modified bundles: {len(report['modified_bundles'])}")
     print(f"Dialogue fragments matched: {report['dialogue_fragments_matched']}, Text: {report['dialogue_text_translated']}, MenuText: {report['dialogue_menutext_translated']}")
-    print(f"Characters translated: {report['characters_translated']}")
+    print(f"Characters translated: {report['characters_translated']}, StoryPacks: {report['story_packs_translated']}")
     print(f"Entity tables updated: {len(report['entity_tables_updated'])} tables, total fields: {sum(v['fields_updated'] for v in report['entity_tables_updated'].values())}")
     print(f"War bundles updated: {report['war_bundles_updated']}")
     print(f"Scene UI updated: {report['scene_bundles_updated']}")

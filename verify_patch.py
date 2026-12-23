@@ -1,4 +1,4 @@
-import os, re
+import os, re, json
 import UnityPy
 
 GAME_OSX = os.path.expanduser("~/Library/Application Support/Steam/steamapps/common/Suzerain/SuzerainMac.app/Contents/Resources/Data/StreamingAssets/aa/StandaloneOSX")
@@ -47,7 +47,7 @@ for fn in patch_files:
     except Exception as e:
         errors.append(f"Load error {fn}: {e}")
 
-# Special check for MainMenu core locaIds
+# 1. Special check for MainMenu core locaIds
 mm_path = os.path.join(GAME_OSX, "6aee6a9eec03342dfb050ed711e9b51d.bundle")
 env_mm = UnityPy.load(open(mm_path, "rb").read())
 locas_mm = set()
@@ -57,10 +57,36 @@ for o in env_mm.objects:
         if "locaId" in tr and isinstance(tr["locaId"], str):
             locas_mm.add(tr["locaId"])
 
-expected_mm = ["新游戏", "加载游戏", "继续", "设置", "制作人员", "退出", "铁人模式"]
+expected_mm = ["新游戏", "加载游戏", "继续", "设置", "制作人员", "退出", "铁人模式", "开始故事"]
 missing_mm = [k for k in expected_mm if k not in locas_mm]
 if missing_mm:
     errors.append(f"MainMenu missing expected Chinese locaIds: {missing_mm}")
+
+# 2. Coverage check on key tables in 6a3ab014...bundle
+db_path = os.path.join(GAME_OSX, "6a3ab0140c3b400647df52886c717f4a.bundle")
+env_db = UnityPy.load(open(db_path, "rb").read())
+check_tables = [
+    "JournalEntryData", "MapTokenData", "StoryPackDetails", "_StoryPacks",
+    "TimelineElementData", "BillData", "NewsData", "ReportData",
+    "DecisionData", "CodexEntryData", "FlowDialogueFragmentData",
+]
+cov = {}
+for o in env_db.objects:
+    if o.type.name == "TextAsset":
+        d = o.read()
+        if d.m_Name in check_tables:
+            sc = d.m_Script.decode("utf-8", "ignore") if isinstance(d.m_Script, bytes) else d.m_Script
+            items = json.loads(sc).get("items", [])
+            cjk_n = sum(1 for x in items if CJK.search(json.dumps(x, ensure_ascii=False)))
+            cov[d.m_Name] = (cjk_n, len(items))
+
+print("Key table coverage:")
+for t in check_tables:
+    c, tot = cov.get(t, (0, 0))
+    pct = c * 100 / tot if tot else 0
+    print(f"  {t:28s}: {c:6d}/{tot:6d} ({pct:5.1f}%)")
+    if c == 0:
+        errors.append(f"Table {t} has 0 CJK items!")
 
 print(f"Verified {len(patch_files)} bundles: cjk_verified={cjk_verified}, MainMenu_core_ok={not missing_mm}, errors={len(errors)}")
 for e in errors:
