@@ -1,0 +1,57 @@
+# Suzerain 4.0.0 macOS 简体中文汉化补丁迁移构建器
+
+面向 **《Suzerain（宗主国）》macOS Steam 版（`4.0.0.2.220`，Unity `6000.3.27f2` IL2CPP）** 的简体中文补丁迁移与构建工具。
+
+> **重要来源声明与致谢**  
+> 本项目的旧版 3.1.0 macOS 汉化译文来源于百度贴吧分享帖：`https://tieba.baidu.com/p/10210128341`（原 3.1.0 macOS 包内同时注明基于 `@虾饺面z` 在 `https://tieba.baidu.com/p/10208533522` 的分享制作）。  
+> **本项目在其基础上进行了以下新增与适配开发：**
+> 1. **4.0.0.2.220 资产结构迁移**：由于 Suzerain 4.0.0 将旧版庞大的 `MonoBehaviour` 数据库与 `EntityTextAssets` 重构拆分为了 2,840 个哈希命名的 Addressables `.bundle` 与 93 个 JSON `TextAsset`，本项目按 `Articy Id` / `Entity Id` / 资产名称实现精确迁移。
+> 2. **全场景 UI（`locaId` + `TMP_Text`）简体中文翻译**：新增 `ui_translations_zh_cn.json`（285 条 UI 词典），完整覆盖 `MainMenu`、`Sordland`、`Rizia`、`Stories_NeutralLens` 四个场景的 `Loca` 组件与 `TMP_Text` 组件，解决仅替换数据库后主菜单及界面仍显示英文的问题。
+> 3. **安全备份、一键还原与逐包校验**：提供 `install_patch.sh`、`restore_original.sh` 与 `verify_patch.py`，安装前自动备份原版 4.0 资源、校验对象数量与中文写入结果，不修改游戏主程序及存档。
+
+## 迁移内容统计（针对 4.0.0.2.220）
+- **核心数据库（`6a3ab0140c3b400647df52886c717f4a.bundle`）**：
+  - 对话正文：108,855 条（匹配 108,873 个对话节点 ID）
+  - 对话选项：13,700 条
+  - 角色名称与头衔：98 位角色
+  - 资料库/法案/决策/新闻/报告/法典/成就/提示等：49 类数据表、共 10,566 个中文字段
+- **战争模块（22 个 War 资产包）**：单位名称与描述、城市信息
+- **全场景 UI（4 个场景包）**：`MainMenu`（245 处 `locaId`）、`Sordland`（360 处）、`Rizia`（360 处）、`Stories_NeutralLens`（360 处）及关联 `TMP_Text`
+- **字体说明**：4.0.0.2.220 原版 `resources.assets` 中的 `TMP_Settings` 已内置 `NotoSerifSC-Regular SDF` 作为全局回退字体，无需额外替换字体。
+
+> 注：本仓库不分发任何游戏原版文件或 `.bundle` 二进制资源包，仅提供开源构建脚本与新增的 UI 中文词典；你需自行准备原版 Steam 游戏与旧版 3.1.0 汉化包在本地一键构建。
+
+## 使用方法
+
+### 1. 准备环境
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. 构建 4.0.0 汉化补丁
+```bash
+python build_4_0_patch.py \
+  --old-patch ~/Downloads/StandaloneOSX \
+  --game-aa "$HOME/Library/Application Support/Steam/steamapps/common/Suzerain/SuzerainMac.app/Contents/Resources/Data/StreamingAssets/aa" \
+  --out ./out
+```
+
+### 3. 备份并安装到游戏
+将 `scripts/install_patch.sh` 与 `scripts/restore_original.sh` 复制到 `./out`（或直接运行）：
+```bash
+cp scripts/install_patch.sh scripts/restore_original.sh ./out/
+chmod +x ./out/install_patch.sh ./out/restore_original.sh
+./out/install_patch.sh
+python verify_patch.py
+```
+
+### 4. 还原英文原版
+```bash
+./out/restore_original.sh
+```
+或在 Steam 中对《Suzerain》执行“验证游戏文件的完整性”。
+
+## 已知限制
+- `4.0.0.2.220` 相对于 `3.1.0` 新增的剧情对话及部分新数据库条目在旧补丁中暂无对应译文，这些部分会保持原版英文显示，不影响游戏运行与存档。

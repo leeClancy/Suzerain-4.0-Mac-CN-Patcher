@@ -1,0 +1,8 @@
+*.bundle
+*.bak
+.venv/
+__pycache__/
+out/
+_patch_backup*/
+.DS_Store
+build_report.json
