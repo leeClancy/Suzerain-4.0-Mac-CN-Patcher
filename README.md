@@ -26,26 +26,41 @@
 - **IL2CPP v39 程序内字面量（`global-metadata.dat`）**：等长无损汉化 16 处关键界面与设置选项（`全屏`、`窗口化`、`无边框`、`开`、`关`、`关闭`、`开始故事`、`未拥有`、`购买`、`全部故事包`、`前往商店购买此物品。`、`未知`、`未解锁`、`选项`、`成就已解锁！`）
 - **字体说明**：4.0.0.2.220 原版 `resources.assets` 中的 `TMP_Settings` 已内置 `NotoSerifSC-Regular SDF` 作为全局回退字体，无需额外替换字体。
 
-> 注：本仓库不分发任何游戏原版文件或 `.bundle` 二进制资源包，仅提供开源构建脚本与新增的 UI 中文词典；你需自行准备原版 Steam 游戏与旧版 3.1.0 汉化包在本地一键构建。
-
 ## 使用方法
 
-### 1. 准备环境
+### 方法一：直接下载 Release 成品一键安装（推荐）
+无需配置 Python 环境，开箱即用：
+1. 前往本仓库 **Releases** 页面下载 `Suzerain_4.0.0.2.220_Mac_CN_Patch_v1.0.0.zip`（可配合 `SHA256SUMS.txt` 校验完整性）。
+2. 完全退出游戏，解压压缩包后在终端进入解压目录并运行：
+   ```bash
+   chmod +x install_patch.sh restore_original.sh
+   ./install_patch.sh
+   ```
+   脚本会自动备份原版文件至 `~/Library/Application Support/Steam/steamapps/common/Suzerain/_patch_backup_4.0.0.2.220`，再安装 27 个 `.bundle` 与 `global-metadata.dat`。
+3. 如需还原英文原版，执行：
+   ```bash
+   ./restore_original.sh
+   ```
+   或在 Steam 中对《宗主国》执行“验证游戏文件的完整性”。
+
+### 方法二：从源码自行构建（开发者/高级用户）
+
+#### 1. 准备环境
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. 构建 4.0.0 汉化补丁
+#### 2. 构建 4.0.0 汉化补丁
 ```bash
 python build_4_0_patch.py \
   --old-patch ~/Downloads/StandaloneOSX \
-  --game-aa "$HOME/Library/Application Support/Steam/steamapps/common/Suzerain/SuzerainMac.app/Contents/Resources/Data/StreamingAssets/aa" \
+  --game-data "$HOME/Library/Application Support/Steam/steamapps/common/Suzerain/SuzerainMac.app/Contents/Resources/Data" \
   --out ./out
 ```
 
-### 3. 备份并安装到游戏
+#### 3. 备份并安装到游戏
 将 `scripts/install_patch.sh` 与 `scripts/restore_original.sh` 复制到 `./out`（或直接运行）：
 ```bash
 cp scripts/install_patch.sh scripts/restore_original.sh ./out/
@@ -54,11 +69,11 @@ chmod +x ./out/install_patch.sh ./out/restore_original.sh
 python verify_patch.py
 ```
 
-### 4. 还原英文原版
+#### 4. 还原英文原版
 ```bash
 ./out/restore_original.sh
 ```
-或在 Steam 中对《Suzerain》执行“验证游戏文件的完整性”。
+或在 Steam 中对《宗主国》执行“验证游戏文件的完整性”。
 
 ## 已知限制
 - `4.0.0.2.220` 相对于 `3.1.0` 新增的剧情对话及部分新数据库条目在旧补丁中暂无对应译文，这些部分会保持原版英文显示，不影响游戏运行与存档。
