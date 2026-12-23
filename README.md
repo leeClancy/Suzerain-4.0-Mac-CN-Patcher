@@ -11,13 +11,13 @@
 
 ## 迁移内容统计（针对 4.0.0.2.220）
 - **核心数据库（`6a3ab0140c3b400647df52886c717f4a.bundle`）**：
-  - 对话正文：108,855 条（匹配 108,873 / 142,341 个对话节点 ID，76.5%）
-  - 对话选项：13,700 条
+  - 对话正文与选项：**128,925 / 142,341（90.6%）**（含 128,836 条对话正文、16,312 条对话选项）
   - 角色名称与头衔：98 位角色
-  - 故事选择页（`StoryPackDetails` & `_StoryPacks`）：100% 汉化（含索德兰、里齐亚、中立视角）
-  - 资料库/法案/决策/新闻/报告/法典/日志/地图标记等：54 类数据表、共 **19,978** 个中文字段（`BillData` 100%、`NewsData` 98.7%、`CodexEntryData` 85.9%、`TimelineElementData` 74.4%、`JournalEntryData` 73.7%、`MapTokenData` 71.7%）
+  - 故事选择页（`StoryPackDetails` & `_StoryPacks`）：**100%** 汉化（含索德兰、里齐亚、中立视角）
+  - 资料库/法案/决策/新闻/报告/法典/日志/地图标记等：完整覆盖 54+ 类数据表（`BillData` **100%**、`NewsData` **100%**、`DecisionData` **100%**、`CodexEntryData` **100%**、`JournalEntryData` **100%**、`MapTokenData` **100%**、`TimelineElementData` **100%**、`ReportData` **99.4%**）
 - **战争模块（22 个 War 资产包）**：单位名称与描述、城市信息
-- **全场景 UI（4 个场景包）**：`MainMenu`（245 处 `locaId`）、`Sordland`（360 处）、`Rizia`（360 处）、`Stories_NeutralLens`（360 处）及关联/静态 `TMP_Text`（含大小写不敏感匹配与 `开始故事` 等按钮）
+- **全场景 UI 与制作人员署名（4 个场景包）**：`MainMenu`、`Sordland`、`Rizia`、`Stories_NeutralLens` 的全部 `locaId` 与 `TMP_Text`，并在 `Credits` 中保留官方名单同时注明本社区开源项目地址
+- **IL2CPP v39 程序内字面量（`global-metadata.dat`）**：等长无损汉化 16 处关键界面与设置选项（`全屏`、`窗口化`、`无边框`、`开`、`关`、`关闭`、`开始故事`、`未拥有`、`购买`、`全部故事包`、`前往商店购买此物品。`、`未知`、`未解锁`、`选项`、`成就已解锁！`）
 - **字体说明**：4.0.0.2.220 原版 `resources.assets` 中的 `TMP_Settings` 已内置 `NotoSerifSC-Regular SDF` 作为全局回退字体，无需额外替换字体。
 
 > 注：本仓库不分发任何游戏原版文件或 `.bundle` 二进制资源包，仅提供开源构建脚本与新增的 UI 中文词典；你需自行准备原版 Steam 游戏与旧版 3.1.0 汉化包在本地一键构建。
