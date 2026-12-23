@@ -9,6 +9,12 @@
 > 2. **全场景 UI（`locaId` + `TMP_Text`）简体中文翻译**：新增 `ui_translations_zh_cn.json`（285 条 UI 词典），完整覆盖 `MainMenu`、`Sordland`、`Rizia`、`Stories_NeutralLens` 四个场景的 `Loca` 组件与 `TMP_Text` 组件，解决仅替换数据库后主菜单及界面仍显示英文的问题。
 > 3. **安全备份、一键还原与逐包校验**：提供 `install_patch.sh`、`restore_original.sh` 与 `verify_patch.py`，安装前自动备份原版 4.0 资源、校验对象数量与中文写入结果，不修改游戏主程序及存档。
 
+## 实机效果展示（macOS 4.0.0.2.220）
+
+| 主菜单 | 序章剧情与时间线 |
+| :---: | :---: |
+| ![主菜单](docs/images/main-menu-zh.jpg) | ![序章剧情](docs/images/prologue-zh.jpg) |
+
 ## 迁移内容统计（针对 4.0.0.2.220）
 - **核心数据库（`6a3ab0140c3b400647df52886c717f4a.bundle`）**：
   - 对话正文与选项：**128,925 / 142,341（90.6%）**（含 128,836 条对话正文、16,312 条对话选项）
